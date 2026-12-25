@@ -39,9 +39,27 @@ jobs:
           gradle-version: '8.9'
       - name: Validate Gradle project
         run: gradle --no-daemon tasks --all
-      - name: Inspect failing Kotlin source
+      - name: Fix AdhanService MediaPlayer assignment
         run: |
-          nl -ba app/src/main/java/com/zidan/quranak/AdhanService.kt | sed -n '1,100p'
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('app/src/main/java/com/zidan/quranak/AdhanService.kt')
+          s = p.read_text()
+          old = '''            player = MediaPlayer.create(this, R.raw.adhan)?.apply {
+                setOnCompletionListener { stopSelf() }
+                start()
+            } ?: run { stopSelf() }'''
+          new = '''            player = MediaPlayer.create(this, R.raw.adhan)
+            if (player == null) {
+                stopSelf()
+            } else {
+                player?.setOnCompletionListener { stopSelf() }
+                player?.start()
+            }'''
+          if old not in s:
+              raise SystemExit('Expected AdhanService code was not found; refusing unsafe patch')
+          p.write_text(s.replace(old, new))
+          PY
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
       - name: Build debug APK
