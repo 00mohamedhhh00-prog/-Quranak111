@@ -39,6 +39,9 @@ jobs:
           gradle-version: '8.9'
       - name: Validate Gradle project
         run: gradle --no-daemon tasks --all
+      - name: Inspect failing Kotlin source
+        run: |
+          nl -ba app/src/main/java/com/zidan/quranak/AdhanService.kt | sed -n '1,100p'
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
       - name: Build debug APK
